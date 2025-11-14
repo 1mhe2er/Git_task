@@ -7,6 +7,7 @@ SIZE = 4
 # ---------------- KEYBOARD INPUT (NO ENTER) ---------------- #
 def get_key():
     try:
+        # Windows
         import msvcrt
         ch = msvcrt.getch()
         if ch in [b'w', b'W']: return "w"
@@ -16,6 +17,7 @@ def get_key():
         if ch in [b'q', b'Q']: return "q"
         return ""
     except ImportError:
+        # Linux / macOS
         import sys, tty, termios
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)
@@ -37,13 +39,16 @@ def spawn_tile(board):
         r, c = random.choice(empty)
         board[r][c] = 2 if random.random() < 0.9 else 4
 
-def print_board(board):
+def print_board(board, score):
     clear_screen()
-    print("Move with W/A/S/D, press Q to quit.\n")
+    print("=========== 2048 ===========")
+    print(f" SCORE: {score}")
+    print("============================\n")
     for row in board:
         print("+----" * SIZE + "+")
         print("".join(f"|{v:^4}" if v != 0 else "|    " for v in row) + "|")
     print("+----" * SIZE + "+")
+    print("\nMove with W/A/S/D, press Q to quit.\n")
 
 def compress(row):
     new_row = [n for n in row if n != 0]
@@ -51,40 +56,46 @@ def compress(row):
     return new_row
 
 def merge(row):
+    score_gain = 0
     for i in range(SIZE - 1):
         if row[i] != 0 and row[i] == row[i + 1]:
             row[i] *= 2
             row[i + 1] = 0
-    return row
+            score_gain += row[i]
+    return row, score_gain
 
 def move_left(board):
     new_board = []
+    score_gain = 0
     for row in board:
         row = compress(row)
-        row = merge(row)
+        row, gained = merge(row)
+        score_gain += gained
         row = compress(row)
         new_board.append(row)
-    return new_board
+    return new_board, score_gain
 
 def move_right(board):
     new_board = []
+    score_gain = 0
     for row in board:
         row = row[::-1]
         row = compress(row)
-        row = merge(row)
+        row, gained = merge(row)
+        score_gain += gained
         row = compress(row)
         new_board.append(row[::-1])
-    return new_board
+    return new_board, score_gain
 
 def move_up(board):
     rotated = list(map(list, zip(*board)))
-    moved = move_left(rotated)
-    return list(map(list, zip(*moved)))
+    moved, gained = move_left(rotated)
+    return list(map(list, zip(*moved))), gained
 
 def move_down(board):
     rotated = list(map(list, zip(*board)))
-    moved = move_right(rotated)
-    return list(map(list, zip(*moved)))
+    moved, gained = move_right(rotated)
+    return list(map(list, zip(*moved))), gained
 
 def moves_available(board):
     for r in range(SIZE):
@@ -100,11 +111,13 @@ def moves_available(board):
 # ---------------- MAIN LOOP ---------------- #
 def main():
     board = [[0]*SIZE for _ in range(SIZE)]
+    score = 0
+
     spawn_tile(board)
     spawn_tile(board)
 
     while True:
-        print_board(board)
+        print_board(board, score)
         key = get_key()
 
         if key == "q":
@@ -114,18 +127,22 @@ def main():
         if key not in ("w", "a", "s", "d"):
             continue
 
-        if key == "w": board = move_up(board)
-        if key == "s": board = move_down(board)
-        if key == "a": board = move_left(board)
-        if key == "d": board = move_right(board)
+        if key == "w": board, gained = move_up(board)
+        if key == "s": board, gained = move_down(board)
+        if key == "a": board, gained = move_left(board)
+        if key == "d": board, gained = move_right(board)
 
-        # FIX HERE: ALWAYS spawn tile
+        score += gained
+
+        # ALWAYS spawn new tile after ANY key press
         spawn_tile(board)
 
         if not moves_available(board):
-            print_board(board)
+            print_board(board, score)
             print("Game Over.")
             break
 
 if __name__ == "__main__":
     main()
+    
+
