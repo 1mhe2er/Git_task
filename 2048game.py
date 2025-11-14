@@ -7,7 +7,6 @@ SIZE = 4
 # ---------------- KEYBOARD INPUT (NO ENTER) ---------------- #
 def get_key():
     try:
-        # Windows
         import msvcrt
         ch = msvcrt.getch()
         if ch in [b'w', b'W']: return "w"
@@ -17,7 +16,6 @@ def get_key():
         if ch in [b'q', b'Q']: return "q"
         return ""
     except ImportError:
-        # Linux / macOS
         import sys, tty, termios
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)
@@ -88,9 +86,6 @@ def move_down(board):
     moved = move_right(rotated)
     return list(map(list, zip(*moved)))
 
-def board_changed(a, b):
-    return any(a[r][c] != b[r][c] for r in range(SIZE) for c in range(SIZE))
-
 def moves_available(board):
     for r in range(SIZE):
         for c in range(SIZE):
@@ -119,15 +114,13 @@ def main():
         if key not in ("w", "a", "s", "d"):
             continue
 
-        old = [row[:] for row in board]
-
         if key == "w": board = move_up(board)
         if key == "s": board = move_down(board)
         if key == "a": board = move_left(board)
         if key == "d": board = move_right(board)
 
-        if board_changed(old, board):
-            spawn_tile(board)
+        # FIX HERE: ALWAYS spawn tile
+        spawn_tile(board)
 
         if not moves_available(board):
             print_board(board)
